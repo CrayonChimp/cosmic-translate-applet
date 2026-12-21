@@ -1,0 +1,9 @@
+app-title = Cosmic Translate Applet
+app-comment = DeepL translation applet for COSMIC
+app-keywords =
+about = About
+view = View
+welcome = Welcome to COSMIC! ✨
+page-id = Page { $num }
+git-description = Git commit {$hash} on {$date}
+example-row = Example Row

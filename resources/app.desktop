@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Cosmic Translate Applet
+Comment=DeepL translation applet for COSMIC
+Type=Application
+Icon=com.github.crayonchimp.CosmicTranslateApplet
+Exec=cosmic-translate-applet %F
+Terminal=false
+StartupNotify=true
+Categories=COSMIC
+Keywords=COSMIC
+NoDisplay=true
+X-CosmicApplet=true
+X-CosmicHoverPopup=Auto
+MimeType=
