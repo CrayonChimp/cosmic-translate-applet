@@ -17,7 +17,6 @@ pub struct AppModel {
     core: cosmic::Core,
     popup: Option<Id>,
     config: Config,
-    status: String,
 }
 
 /// Messages emitted by the application and its widgets.
@@ -30,7 +29,6 @@ pub enum Message {
     SelectApiKey,
     FileChosen(PathBuf),
     FileChooserCancelled,
-    FileChooserError(String),
     OpenTranslateWindow,
 }
 
@@ -52,7 +50,7 @@ impl AppModel {
         .height(Length::Fixed(32.0));
 
         let key_path = if self.config.api_key_path.is_empty() {
-            "尚未选择 API Key 文件".to_string()
+            "no key".to_string()
         } else {
             self.config.api_key_path
                 .rsplit('/')
@@ -70,9 +68,6 @@ impl AppModel {
             .push(path_display)
             .spacing(8);
 
-        if !self.status.is_empty() {
-            content = content.push(widget::text(self.status.clone()));
-        }
 
         widget::container(content).padding(12).into()
     }
@@ -153,19 +148,17 @@ impl cosmic::Application for AppModel {
             Message::SelectApiKey => {
                 return cosmic::task::future(async {
                     let dialog = file_chooser::open::Dialog::new()
-                        .title("选择 DeepL API Key 文件");
+                        .title("Select DeepL API Key File");
 
                     match dialog.open_file().await {
                         Ok(response) => match response.url().to_file_path() {
                             Ok(path) => Message::FileChosen(path),
-                            Err(()) => Message::FileChooserError(
-                                "无法将所选文件转换为本地路径".to_string(),
-                            ),
+                            Err(()) => Message::FileChooserCancelled,
                         },
                         Err(file_chooser::Error::Cancelled) => {
                             Message::FileChooserCancelled
                         }
-                        Err(error) => Message::FileChooserError(error.to_string()),
+                        Err(_) => Message::FileChooserCancelled,
                     }
                 })
                 .map(cosmic::Action::App);
@@ -174,49 +167,22 @@ impl cosmic::Application for AppModel {
             Message::FileChosen(path) => {
                 let path = path.to_string_lossy().into_owned();
 
-                match cosmic_config::Config::new(Self::APP_ID, Config::VERSION) {
-                    Ok(context) => {
-                        match self.config.set_api_key_path(&context, path.clone()) {
-                            Ok(_) => {
-                                self.status = "API Key 文件路径已保存。".to_string();
-                            }
-                            Err(error) => {
-                                self.status = format!("保存配置失败：{error}");
-                            }
-                        }
-                    }
-                    Err(error) => {
-                        self.status = format!("读取 COSMIC 配置失败：{error}");
-                    }
+                if let Ok(context) = cosmic_config::Config::new(Self::APP_ID, Config::VERSION) {
+                    let _ = self.config.set_api_key_path(&context, path);
                 }
             }
 
             Message::FileChooserCancelled => {}
 
-            Message::FileChooserError(error) => {
-                self.status = format!("文件选择失败：{error}");
-            }
-
             Message::OpenTranslateWindow => {
-                if self.config.api_key_path.is_empty() {
-                    self.status = "请先选择 API Key 文件。".to_string();
-                } else {
-                    let result = std::env::current_exe().and_then(|exe| {
+                if !self.config.api_key_path.is_empty() {
+                    let _ = std::env::current_exe().and_then(|exe| {
                         Command::new(exe)
                             .arg("--translate-window")
                             .arg(&self.config.api_key_path)
                             .spawn()
                             .map(|_| ())
                     });
-
-                    match result {
-                        Ok(()) => {
-                            self.status = "翻译窗口已启动。".to_string();
-                        }
-                        Err(error) => {
-                            self.status = format!("启动翻译窗口失败：{error}");
-                        }
-                    }
                 }
             }
 

@@ -21,10 +21,7 @@ fn main() -> cosmic::iced::Result {
                 (!text.trim().is_empty()).then_some(text)
             }
             Ok(_) => None,
-            Err(error) => {
-                eprintln!("无法启动 wl-paste：{error}");
-                return Ok(());
-            }
+            Err(_) => return Ok(()),
         };
 
         let config = cosmic_config::Config::new(
@@ -38,7 +35,6 @@ fn main() -> cosmic::iced::Result {
         .unwrap_or_default();
 
         if config.api_key_path.is_empty() {
-            eprintln!("尚未配置 DeepL API Key 文件路径。");
         } else {
             translate_window::run(
                 std::path::PathBuf::from(config.api_key_path),
@@ -62,7 +58,6 @@ fn main() -> cosmic::iced::Result {
         .unwrap_or_default();
 
         if config.api_key_path.is_empty() {
-            eprintln!("尚未配置 DeepL API Key 文件路径。");
         } else {
             translate_window::run(
                 std::path::PathBuf::from(config.api_key_path),

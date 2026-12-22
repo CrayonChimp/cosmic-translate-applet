@@ -31,14 +31,14 @@ fn read_file(path: &Path) -> io::Result<Option<String>> {
     if meta.file_type().is_symlink() || !meta.is_file() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            format!("拒绝读取非普通文件：{}", path.display()),
+            String::new(),
         ));
     }
 
     if meta.len() > MAX_BYTES {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "快捷键文件超过 256 KiB",
+            "",
         ));
     }
 
@@ -47,7 +47,7 @@ fn read_file(path: &Path) -> io::Result<Option<String>> {
 
 fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
     let parent = path.parent().ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidInput, "文件路径没有父目录")
+        io::Error::new(io::ErrorKind::InvalidInput, "")
     })?;
 
     fs::create_dir_all(parent)?;
@@ -56,7 +56,7 @@ fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
         if meta.file_type().is_symlink() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "拒绝覆盖符号链接",
+                "",
             ));
         }
     }
@@ -271,7 +271,7 @@ fn register_binding(
 
         let mut entries = match existing.as_deref() {
             Some(text) if !text.trim().is_empty() => {
-                split_entries(text).ok_or("无法解析 COSMIC 快捷键配置，未作修改")?
+                split_entries(text).ok_or("")?
             }
             _ => Vec::new(),
         };
@@ -289,7 +289,7 @@ fn register_binding(
 
         if let Some(&index) = target_indices.first() {
             if entries[index].1 == command {
-                // 已经注册，不重复写入。
+                
             } else {
                 let old = emit(
                     &target_indices
@@ -303,7 +303,7 @@ fn register_binding(
                     Some(saved) if saved == old => {}
                     Some(_) => {
                         return Err(format!(
-                            "Ctrl+Shift+{key} 已被其他程序重新占用，原绑定备份不一致；未覆盖。"
+                            ""
                         ));
                     }
                 }
@@ -340,18 +340,18 @@ fn register_binding(
         return Ok(());
     }
 
-    Err(format!("Ctrl+Shift+{key} 注册时配置连续变化，请稍后重试。"))
+    Err(String::new())
 }
 
 fn set_default() -> Result<(), String> {
-    let path = config_path().ok_or("无法确定 COSMIC 配置目录")?;
+    let path = config_path().ok_or("")?;
     let executable = std::env::current_exe().map_err(|e| e.to_string())?;
 
-    // 清理之前误添加的 Super+Shift+T 绑定。
+    
     if let Some(existing) = read_file(&path).map_err(|e| e.to_string())? {
         if !existing.trim().is_empty() {
             let mut entries =
-                split_entries(&existing).ok_or("无法解析 COSMIC 快捷键配置，未作修改")?;
+                split_entries(&existing).ok_or("")?;
             let original_len = entries.len();
 
             entries.retain(|(binding, value)| {
@@ -365,8 +365,8 @@ fn set_default() -> Result<(), String> {
         }
     }
 
-    let backup_t = backup_path('t').ok_or("无法确定 T 快捷键备份目录")?;
-    let backup_e = backup_path('e').ok_or("无法确定 E 快捷键备份目录")?;
+    let backup_t = backup_path('t').ok_or("")?;
+    let backup_e = backup_path('e').ok_or("")?;
 
     register_binding(&path, &backup_t, &executable, "t", "--translate-selection")?;
     register_binding(&path, &backup_e, &executable, "e", "--translate-window")?;
@@ -375,7 +375,5 @@ fn set_default() -> Result<(), String> {
 }
 
 pub fn register() {
-    if let Err(error) = set_default() {
-        eprintln!("COSMIC Translate 快捷键注册失败：{error}");
-    }
+    let _ = set_default();
 }
